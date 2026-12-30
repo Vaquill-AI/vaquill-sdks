@@ -204,6 +204,13 @@ function validateIdempotencyKey(key: unknown): string {
   return key;
 }
 
+/** Linear, unlike `/\/+$/`, which backtracks on a long run of slashes (CodeQL js/polynomial-redos). */
+function trimTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+}
+
 export class Vaquill implements Transport {
   // Private field: absent from Object.keys, JSON.stringify and util.inspect.
   readonly #apiKey: string;
@@ -242,7 +249,7 @@ export class Vaquill implements Transport {
     state.deprecationWarned ??= new Set();
     this.#state = state as SharedState;
     this.#cfg = {
-      baseURL: (options.baseURL || env.VAQUILL_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, ""),
+      baseURL: trimTrailingSlashes(options.baseURL || env.VAQUILL_BASE_URL || DEFAULT_BASE_URL),
       timeout: normalizeTimeout(options.timeout ?? DEFAULT_TIMEOUT_MS, "timeout"),
       maxRetries: options.maxRetries ?? DEFAULT_MAX_RETRIES,
       defaultHeaders: lowerHeaders(options.defaultHeaders),
